@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>แดชบอร์ดสถิติผู้รายงานตัว มหาวิทยาลัยกาฬสินธุ์</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <div class="topbar-text">
+        <span class="badge">ระบบรายงานสถิติการรับเข้าศึกษา</span>
+        <h1>สถิติผู้รายงานตัวขึ้นทะเบียนและชำระเงิน มหาวิทยาลัยกาฬสินธุ์</h1>
+        <p class="subtitle">
+          ข้อมูลรายสาขาวิชา ปีการศึกษา 2567–2570 (แหล่งข้อมูล: <a href="https://admission.ksu.ac.th/page/%E0%B8%AA%E0%B8%96%E0%B8%B4%E0%B8%95%E0%B8%B4%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%A3%E0%B8%B2%E0%B8%A2%E0%B8%87%E0%B8%B2%E0%B8%99%E0%B8%95%E0%B8%B1%E0%B8%A7" target="_blank" rel="noopener noreferrer">admission.ksu.ac.th</a>)
+        </p>
+      </div>
+      <div class="status-pill" id="dataStatus">กำลังโหลดข้อมูล...</div>
+    </header>
+
+    <section class="filter-bar" aria-label="ตัวกรองข้อมูล">
+      <div class="filter-group">
+        <label for="facultyFilter">คณะ</label>
+        <select id="facultyFilter">
+          <option value="">ทุกคณะ</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="levelFilter">ระดับการศึกษา</label>
+        <select id="levelFilter">
+          <option value="">ทุกระดับการศึกษา</option>
+        </select>
+      </div>
+      <div class="filter-actions">
+        <button type="button" id="resetFiltersBtn" class="btn-reset">ล้างตัวกรอง</button>
+        <span class="filter-summary" id="filterSummary">แสดงข้อมูลทั้งหมด</span>
+      </div>
+    </section>
+
+    <div id="errorBanner" class="error-banner" hidden></div>
+
+    <main>
+      <section class="kpi-grid" aria-label="ตัวเลขสรุปสำคัญ">
+        <article class="kpi-card">
+          <div class="kpi-label">ผู้รายงานตัวรวม (ทุกปีการศึกษา)</div>
+          <div class="kpi-value" id="kpiTotal">-</div>
+          <div class="kpi-sub" id="kpiTotalSub">ผลรวมคอลัมน์ students</div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-label">ผู้รายงานตัวปีการศึกษา 2569</div>
+          <div class="kpi-value" id="kpi2569">-</div>
+          <div class="kpi-sub" id="kpi2569Sub">ข้อมูล ณ วันที่ 30 มิ.ย. 2569</div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-label">ร้อยละการเปลี่ยนแปลงจากปี 2568</div>
+          <div class="kpi-value" id="kpiPctChange">-</div>
+          <div class="kpi-sub" id="kpiPctChangeSub">เทียบปี 2569 กับปี 2568</div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-label">สัดส่วนปริญญาตรีหลักสูตรปกติ (ปี 2569)</div>
+          <div class="kpi-value" id="kpiBachelorShare">-</div>
+          <div class="kpi-sub" id="kpiBachelorShareSub">เทียบกับยอดรวมปี 2569</div>
+        </article>
+      </section>
+
+      <section class="charts-grid" aria-label="กราฟสรุปสถิติ">
+        <article class="chart-card">
+          <div class="chart-header">
+            <div>
+              <h2>จำนวนผู้รายงานตัวรายปีการศึกษา</h2>
+              <p class="chart-desc">เปรียบเทียบยอดผู้รายงานตัวรวม ปีการศึกษา 2567–2570</p>
+            </div>
+            <span class="chart-tag amber">ปี 2570 ยังเปิดรับอยู่ (ณ 4 ธ.ค. 2569)</span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="yearChart"></canvas>
+          </div>
+        </article>
+
+        <article class="chart-card">
+          <div class="chart-header">
+            <div>
+              <h2>จำนวนผู้รายงานตัวตามคณะ</h2>
+              <p class="chart-desc">ยอดรวมทุกปีการศึกษาภายใต้ตัวกรองปัจจุบัน เรียงจากมากไปน้อย</p>
+            </div>
+            <span class="chart-tag">รวม 4 ปีการศึกษา</span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="facultyChart"></canvas>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <footer class="footer-note">
+      <strong>หมายเหตุข้อมูล:</strong> อ่านจากไฟล์ <code>enrollment.csv</code> (ดึงข้อมูลเมื่อ 8 ธ.ค. 2569) • ปีการศึกษา 2570 เป็นข้อมูล ณ 4 ธ.ค. 2569 ซึ่งยังอยู่ระหว่างเปิดรับสมัคร • ปีการศึกษา 2567–2568 ไม่ได้แยกภาคปกติ/พิเศษในคอลัมน์ <code>session</code>
+    </footer>
+  </div>
+</body>
+</html>
